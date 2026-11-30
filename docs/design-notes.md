@@ -1058,3 +1058,58 @@ it badly. The sloppy bot is far sloppier than a person; with `twist_max` at
 - Rolling two hands on one keyboard needs four keys held in pairs. A pad
   would make it two sticks — still untested.
 - No audio: a click and a flame for the lighter are the obvious first two.
+
+## 09 — Lugo, 2026-12-01
+
+### Where it comes from
+
+07 and 08 were both played and judged far from a playable version. The next
+idea came from two places: games that map a real country, and Outer Wilds,
+which Marco is playing. What he named from Outer Wilds is **discovery and
+curiosity** — the game's progression is what the player knows, not what they
+carry. The place is his own town, Lugo di Romagna.
+
+The long shape, not built yet: the real town plus one discrepancy that does
+not add up, a world that runs on a clock (things happen at set times and
+places), and knowledge as the only progression. 09 tests only the floor that
+all of that would stand on.
+
+### The question
+
+Does walking the real centre of Lugo, rebuilt from data, give anything —
+recognition, the wish to turn the corner? If not, the rest is moot.
+
+### Technical choices, and why
+
+- **OpenStreetMap only, no elevation.** Lugo is flat; a DEM would add nothing.
+  The whole world is buildings, streets and the canal, which is exactly what
+  OSM has. One Overpass query over a ~1.5 × 1.3 km bbox: 1,304 buildings,
+  563 streets, the Canale dei Mulini. The snapshot is committed (ODbL,
+  attribution in the README) so a clone runs offline.
+- **Built at runtime in GDScript**, no import pipeline and no Python deps. The
+  bbox centre is the origin; lon/lat → metres with an equirectangular
+  projection, which is exact enough at 1 km.
+- **Heights are invented.** Only 34 of 1,304 buildings carry
+  `building:levels`. The rest get 2–4 levels picked from their OSM id, so the
+  skyline varies but stays the same run to run. Churches 16 m.
+- **Courtyards are real holes.** Multipolygon buildings (the Pavaglione, the
+  Rocca, the convents) have their fragments stitched into rings; each
+  courtyard is cut into the roof through a zero-width slit so plain ear
+  clipping can triangulate it. They are also prisons: walls are closed, no
+  gates or arcades — `F` (fly) is the way out.
+- **One mesh, one trimesh collider** for every building; ground is a flat
+  plane plus ribbons. Vertex colours, plaster tones picked by id.
+- **Culverted canals are kept, not drawn** (`town.culverts`): two stretches
+  run under the town. A canal under the streets is an obvious mystery seed.
+- **Screenshot mode** (`-- --shot=out.png --at=x,y,z --look=yaw,pitch
+  --labels`) is how the town was checked from here: aerial and top-down
+  views confirm the Rocca, the Pavaglione and its courtyard, the streets.
+
+### Open
+
+- Unplayed by Marco at the time of writing.
+- At street level it reads as an empty film set: wide pale pedestrian areas,
+  closed boxes, no arcades. The Pavaglione without its portico is the
+  biggest loss of identity.
+- No secret, no clock, no loop. If the walk works, the next step is **one**
+  secret tied to one time of day.

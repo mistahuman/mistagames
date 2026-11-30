@@ -2,9 +2,10 @@
 
 Godot 4 / GDScript. Right now this is **a prototype repo**:
 
-- **`prototypes/`** — closed attempts kept as a record, and the two being tested:
+- **`prototypes/`** — closed attempts kept as a record, and the latest ones:
   **07 song surf** (your own songs turned into terrain) and **08 rolla** (two clumsy
-  physical hands at a table, 3D). 05 Wick was built as "the game" in `game/`, played, not liked,
+  physical hands at a table, 3D), both played and far from playable; **09 lugo**
+  (the real centre of Lugo, walkable, from OpenStreetMap) is the one under test. 05 Wick was built as "the game" in `game/`, played, not liked,
   and demoted on 2026-09-25.
 - **`game/`** — does not exist at the moment. It comes back when an idea earns it.
 
@@ -185,4 +186,12 @@ screen — there the lantern, not the camera, is what bounds sight.
   seal at the mouth, light, score. `tools/roll_bot.gd` plays it end to end.
   Keyboard only; gamepad bindings exist, unverified.
 
-Next: play 07 with a song you love, and play 08.
+- 07 and 08 — **played by 2026-12-01: both far from a playable version.**
+
+- 09 lugo — built 2026-12-01, **untested.** First step towards an exploration
+  game driven by curiosity (the Outer Wilds itch: knowledge as progression),
+  set in Marco's real town. The centre of Lugo di Romagna built at runtime from
+  a committed OpenStreetMap snapshot (`data/lugo.osm.json`, ODbL), walkable in
+  first person. No goal yet. `-- --shot=` renders a screenshot and quits.
+
+Next: walk 09 and answer its question.
