@@ -198,7 +198,7 @@ screen — there the lantern, not the camera, is what bounds sight.
   Then façades from photo descriptions: "too little detail". "Faithful" was
   pinned down as recognisable, not photoreal.
 
-- 10 diorama — built 2026-12-01, **unplayed.** The square between the Rocca,
+- 10 diorama — built 2026-12-01, **played 2026-12-02: "not bad at all".** The square between the Rocca,
   the Pavaglione and the Baracca monument as a round miniature you orbit, with
   tilt-shift blur. Heading towards a knob that turns the model through the
   town's eras. OSM maps Lugo's centre as whole blocks with no heights; the

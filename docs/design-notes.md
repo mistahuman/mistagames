@@ -1282,3 +1282,6 @@ Technical choices:
 First renders: the square reads at once, with the Rocca (battlements, brick,
 no windows), the Pavaglione's courtyard and the monument's wing as the
 anchors. The blocks are still blocks.
+
+Played 2026-12-02. Marco: "not bad at all, you know" — the first Lugo
+prototype that did not get a "not much". Waiting on the DBTR data.
