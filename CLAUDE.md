@@ -1,4 +1,4 @@
-# psychedelic-platformer — Claude Code context
+# mistagames — Claude Code context
 
 Godot 4 / GDScript. Right now this is **a prototype repo**:
 
@@ -9,7 +9,7 @@ Godot 4 / GDScript. Right now this is **a prototype repo**:
   and demoted on 2026-09-25.
 - **`game/`** — does not exist at the moment. It comes back when an idea earns it.
 
-Started 2026-09-06. The repo name is stale: it is not a platformer any more.
+Started 2026-09-06 as `psychedelic-platformer`; renamed `mistagames` on 2026-12-01, since it is a game lab, not a platformer.
 
 ## What went wrong with the method, and what replaced it
 

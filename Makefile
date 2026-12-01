@@ -1,4 +1,4 @@
-# psychedelic-platformer — prototype runner.
+# mistagames — prototype runner.
 # Every prototype under prototypes/ is a standalone Godot project.
 # Usage: make run P=02
 
@@ -12,7 +12,7 @@ DIR = $(firstword $(filter $(P)%,$(PROTOTYPES)))
 .PHONY: help list run edit clean check
 
 help: ## Show this help
-	@echo "psychedelic-platformer"
+	@echo "mistagames"
 	@echo
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-8s %s\n", $$1, $$2}'
 	@echo

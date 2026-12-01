@@ -1,10 +1,6 @@
-# psychedelic-platformer
+# mistagames
 
-_(working title)_
-
-A 2D game in Godot 4 — a platformer up to prototype 03, top-down from 04 to 05,
-side view again from 06.
-07 turns your own songs into terrain.
+A game lab in Godot 4, formerly `psychedelic-platformer`.
 Prototype repo: each folder under `prototypes/` is a standalone Godot project,
 playable in a couple of minutes, built to answer one design question. The final
 game does not exist yet — it gets assembled from the mechanics that survive.
