@@ -1191,3 +1191,7 @@ By day the courtyard reads as the Pavaglione at once — the strongest
 recognition in 09 so far, from one picture. By night it is dark: lamps follow
 streets, and the piazza has none. `-- --day` and `-- --in=<landmark>` were
 added for these shots.
+
+Marco's verdict on the photo test, same day: "not much". Third "not much" of
+the day (blockout, then photo façade). The open question is no longer
+technical but what look he has in mind — no reference image chosen yet.
