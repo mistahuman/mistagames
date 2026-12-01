@@ -1153,3 +1153,26 @@ hides the boxes, and what matters becomes light, which is cheap.
 - Unwalked at the time of writing.
 - A venue on a corner can get its sign on the side street.
 - Still no porticoes, still invented heights.
+
+### Façades, 2026-12-01
+
+"Without façades, how?" No open data has them: OSM is footprints, the
+regional DB at best heights. Options weighed: procedural, Marco's own photos
+on the few places that matter, phone photogrammetry, a style that does not ask
+for them. Plan: procedural for the backdrop, photos for the route.
+
+Procedural v2 is in `facade.gdshader`, still no geometry: stone plinth; a
+ground floor of arched wooden doors (30% of bays) and barred windows; upper
+floors with framed windows, a sill, shutters in four Romagna tones, 35% closed;
+a string course per floor; a cornice band with a shadow line. U now counts
+**whole bays per wall** (rounded), so no window is cut by a corner; walls too
+short for a bay stay blank. Wall height reaches the shader as vertex alpha.
+
+Read from screenshots: a jump from boxes with lit squares to a plausible
+Romagna centre at night. Still flat — no relief, no eaves, no porticoes.
+
+Others doing the same, checked the same day: GTItaly (OSM, 1:1, 160+ comuni
+around Piacenza; buildings from licensed 3D models plus hand modelling) and a
+wave of browser city games on OSM (Naon City in Pordenone, Ciapa la 6 in
+Trieste, Palermo, Casteddu in Cagliari — the last rebuilds real bars from
+owners' photos and videos).

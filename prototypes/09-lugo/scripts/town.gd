@@ -13,6 +13,8 @@ const M_PER_DEG_LON := 111_320.0
 @export var min_levels := 2
 @export var max_levels := 4
 @export var church_height := 16.0
+## Target width of one window bay on a façade, in metres.
+@export var bay_width := 3.4
 
 const ROAD_WIDTH := {
 	"primary": 10.0, "secondary": 9.0, "tertiary": 8.0, "unclassified": 6.5,
@@ -229,8 +231,8 @@ func _walls(st: SurfaceTool, faces: PackedVector3Array, ring: PackedVector2Array
 	var ccw := _area(ring) > 0.0
 	if courtyard:
 		ccw = not ccw
-	st.set_color(colour)
-	var along := 0.0
+	# Alpha carries the wall height to the façade shader, for the cornice.
+	st.set_color(Color(colour, h / 64.0))
 	for i in ring.size():
 		var a := ring[i]
 		var b := ring[(i + 1) % ring.size()]
@@ -238,9 +240,11 @@ func _walls(st: SurfaceTool, faces: PackedVector3Array, ring: PackedVector2Array
 		var n := Vector2(d.y, -d.x) if ccw else Vector2(-d.y, d.x)
 		_wall_segments.append([a, b, n.normalized()])
 		st.set_normal(Vector3(n.x, 0.0, n.y).normalized())
-		var u0 := along
-		var u1 := along + d.length()
-		along = u1
+		# U counts window bays, rounded so every wall holds whole bays and no
+		# window is cut by a corner. Walls too short for one stay blank.
+		var bays := roundf(d.length() / bay_width)
+		var u0 := 0.0
+		var u1 := bays if bays >= 1.0 else 0.2
 		var quad := [[a, 0.0, u0], [b, 0.0, u1], [b, h, u1], [a, 0.0, u0], [b, h, u1], [a, h, u0]]
 		for q: Array in quad:
 			var p: Vector2 = q[0]
