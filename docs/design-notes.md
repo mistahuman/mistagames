@@ -1113,3 +1113,15 @@ recognition, the wish to turn the corner? If not, the rest is moot.
   biggest loss of identity.
 - No secret, no clock, no loop. If the walk works, the next step is **one**
   secret tied to one time of day.
+
+### First walk, 2026-12-01
+
+"Not much", with no idea what to fix. Pointed question: what is the point of
+invented heights? Fair — on a test about *recognising* a real place, made-up
+heights undercut the one thing being tested, and that should have been said
+before building, not left in the open list.
+
+Reading: a data-driven blockout gives the plan of the town, not its feel.
+What makes Lugo recognisable (porticoes, façades, the canal, the light) is
+exactly what OSM does not hold. And 09 by design had no hook at all, so
+there was nothing to judge but the geometry.
