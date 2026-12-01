@@ -188,7 +188,8 @@ screen — there the lantern, not the camera, is what bounds sight.
 
 - 07 and 08 — **played by 2026-12-01: both far from a playable version.**
 
-- 09 lugo — built 2026-12-01, **walked the same day: "not much".** First step towards an exploration
+- 09 lugo — built 2026-12-01, **walked the same day: "not much".** Then turned
+  to night (lamps, lit windows, OSM venues with signs) for a night-out idea, **unwalked**. First step towards an exploration
   game driven by curiosity (the Outer Wilds itch: knowledge as progression),
   set in Marco's real town. The centre of Lugo di Romagna built at runtime from
   a committed OpenStreetMap snapshot (`data/lugo.osm.json`, ODbL), walkable in

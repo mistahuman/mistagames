@@ -37,10 +37,25 @@ var lon_scale := 1.0
 var landmarks := {}               # name -> Vector3 (top of the building)
 var culverts: Array[PackedVector2Array] = []   # canals under the town, not drawn
 var spawn := Vector3.ZERO
+var venues: Array[Dictionary] = []    # {name, kind, pos: Vector3 on the façade, normal: Vector3}
+var lamp_count := 0
 var spawn_facing := Vector3.ZERO     # the landmark the player starts looking at
 var labels := Node3D.new()
 
 var _road_nodes: PackedVector2Array = []
+var _wall_segments: Array = []        # [a: Vector2, b: Vector2, outward: Vector2]
+var _venue_points: Array = []
+var _streets: Array = []              # [line, width] for the lamps         # [name, kind, Vector2]
+
+const FACADE := preload("res://scripts/facade.gdshader")
+const VENUE_COLOURS := {
+	"bar": Color(1.0, 0.25, 0.45), "pub": Color(1.0, 0.55, 0.15),
+	"nightclub": Color(0.65, 0.3, 1.0), "cafe": Color(0.3, 0.85, 1.0),
+	"restaurant": Color(1.0, 0.85, 0.5), "fast_food": Color(1.0, 0.85, 0.2),
+	"ice_cream": Color(0.6, 1.0, 0.8),
+}
+## Street lamps are not in OSM here; one every this many metres along a street.
+@export var lamp_spacing := 28.0
 
 
 func _ready() -> void:
@@ -57,6 +72,8 @@ func _ready() -> void:
 
 	for e: Dictionary in data["elements"]:
 		var tags: Dictionary = e.get("tags", {})
+		if VENUE_COLOURS.has(tags.get("amenity", "")):
+			_venue_points.append([tags.get("name", ""), tags["amenity"], _where(e)])
 		if tags.has("building"):
 			var rings := _rings(e)
 			if rings[0].is_empty():
@@ -64,7 +81,7 @@ func _ready() -> void:
 			var h := _height(e, tags)
 			var colour: Color = WALLS[int(e["id"]) % WALLS.size()]
 			for outer: PackedVector2Array in rings[0]:
-				_building(walls, faces, outer, rings[1], h, colour)
+				_building(walls, faces, outer, rings[1], h, colour, float(int(e["id"]) % 9973))
 			if tags.has("name"):
 				landmarks[tags["name"]] = _centroid(rings[0][0], h)
 		elif tags.has("highway"):
@@ -80,8 +97,8 @@ func _ready() -> void:
 		elif tags.has("leisure") or tags.has("landuse"):
 			_flat(ground, _project(e["geometry"]), 0.01, GRASS)
 
-	_add_mesh(walls, true)
-	_add_mesh(ground, false)
+	_add_mesh(walls, true, true)
+	_add_mesh(ground, false, false)
 
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
@@ -93,6 +110,8 @@ func _ready() -> void:
 	add_child(body)
 
 	_make_labels()
+	_place_lamps()
+	_place_venues()
 	spawn = _pick_spawn("Rocca di Lugo")
 
 
@@ -179,9 +198,10 @@ func _height(e: Dictionary, tags: Dictionary) -> float:
 
 
 func _building(st: SurfaceTool, faces: PackedVector3Array, outer: PackedVector2Array,
-		holes: Array[PackedVector2Array], h: float, colour: Color) -> void:
+		holes: Array[PackedVector2Array], h: float, colour: Color, seed: float) -> void:
 	if outer.size() < 3:
 		return
+	st.set_uv2(Vector2(seed, 0.0))
 	var inside: Array[PackedVector2Array] = []
 	for hole in holes:
 		if Geometry2D.is_point_in_polygon(hole[0], outer):
@@ -196,6 +216,8 @@ func _building(st: SurfaceTool, faces: PackedVector3Array, outer: PackedVector2A
 		idx = Geometry2D.triangulate_polygon(roof)
 	st.set_color(ROOF)
 	st.set_normal(Vector3.UP)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2(0.0, 1.0))
 	for i in idx:
 		var v := Vector3(roof[i].x, h, roof[i].y)
 		st.add_vertex(v)
@@ -208,17 +230,22 @@ func _walls(st: SurfaceTool, faces: PackedVector3Array, ring: PackedVector2Array
 	if courtyard:
 		ccw = not ccw
 	st.set_color(colour)
+	var along := 0.0
 	for i in ring.size():
 		var a := ring[i]
 		var b := ring[(i + 1) % ring.size()]
 		var d := b - a
 		var n := Vector2(d.y, -d.x) if ccw else Vector2(-d.y, d.x)
+		_wall_segments.append([a, b, n.normalized()])
 		st.set_normal(Vector3(n.x, 0.0, n.y).normalized())
-		var a0 := Vector3(a.x, 0.0, a.y)
-		var b0 := Vector3(b.x, 0.0, b.y)
-		var a1 := Vector3(a.x, h, a.y)
-		var b1 := Vector3(b.x, h, b.y)
-		for v in [a0, b0, b1, a0, b1, a1]:
+		var u0 := along
+		var u1 := along + d.length()
+		along = u1
+		var quad := [[a, 0.0, u0], [b, 0.0, u1], [b, h, u1], [a, 0.0, u0], [b, h, u1], [a, h, u0]]
+		for q: Array in quad:
+			var p: Vector2 = q[0]
+			var v := Vector3(p.x, q[1], p.y)
+			st.set_uv(Vector2(q[2], q[1]))
 			st.add_vertex(v)
 			faces.append(v)
 
@@ -279,6 +306,8 @@ func _highway(st: SurfaceTool, e: Dictionary, tags: Dictionary) -> void:
 		_ribbon(st, line, ROAD_WIDTH[kind], y, colour)
 	if kind != "footway" and kind != "cycleway":
 		_road_nodes.append_array(line)
+		if tags.get("area", "") != "yes":
+			_streets.append([line, ROAD_WIDTH[kind]])
 
 
 ## A flat strip along a polyline; each segment is stretched by half a width at
@@ -307,13 +336,18 @@ func _flat(st: SurfaceTool, ring: PackedVector2Array, y: float, colour: Color) -
 		st.add_vertex(Vector3(ring[i].x, y, ring[i].y))
 
 
-func _add_mesh(st: SurfaceTool, shadows: bool) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 0.9
-	st.set_material(mat)
+func _add_mesh(st: SurfaceTool, shadows: bool, facade: bool) -> void:
+	if facade:
+		var sm := ShaderMaterial.new()
+		sm.shader = FACADE
+		st.set_material(sm)
+	else:
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.roughness = 0.9
+		st.set_material(mat)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows \
@@ -354,3 +388,140 @@ func _pick_spawn(landmark: String) -> Vector3:
 			best_d = d
 			best = p
 	return Vector3(best.x, 1.0, best.y)
+
+
+# --- night ------------------------------------------------------------------
+
+func _where(e: Dictionary) -> Vector2:
+	if e.has("lat"):
+		return to_xz(e["lon"], e["lat"])
+	var b: Dictionary = e["bounds"]
+	return to_xz((b["minlon"] + b["maxlon"]) / 2.0, (b["minlat"] + b["maxlat"]) / 2.0)
+
+
+## A lamp every `lamp_spacing` metres on one side of each street, alternating
+## sides street by street. Lamps closer than half a spacing are merged.
+func _place_lamps() -> void:
+	var spots: Array[Vector3] = []
+	var taken := {}
+	var side := 1.0
+	for s: Array in _streets:
+		var line: PackedVector2Array = s[0]
+		var offset: float = s[1] / 2.0 + 0.6
+		side = -side
+		var carry := lamp_spacing / 2.0
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			var seg := a.distance_to(b)
+			if seg < 0.01:
+				continue
+			var d := (b - a) / seg
+			var t := carry
+			while t < seg:
+				var p := a + d * t + Vector2(-d.y, d.x) * offset * side
+				var key := Vector2i(floori(p.x / (lamp_spacing * 0.5)), floori(p.y / (lamp_spacing * 0.5)))
+				if not taken.has(key):
+					taken[key] = true
+					spots.append(Vector3(p.x, 0.0, p.y))
+				t += lamp_spacing
+			carry = t - seg
+
+	var post := CylinderMesh.new()
+	post.top_radius = 0.05
+	post.bottom_radius = 0.08
+	post.height = 4.5
+	var post_mat := StandardMaterial3D.new()
+	post_mat.albedo_color = Color(0.12, 0.12, 0.13)
+	post.material = post_mat
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.22
+	bulb.height = 0.44
+	var bulb_mat := StandardMaterial3D.new()
+	bulb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bulb_mat.albedo_color = Color(1.0, 0.82, 0.55)
+	bulb_mat.emission_enabled = true
+	bulb_mat.emission = Color(1.0, 0.75, 0.45)
+	bulb_mat.emission_energy_multiplier = 4.0
+	bulb.material = bulb_mat
+	for pair in [[post, 2.25], [bulb, 4.6]]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = pair[0]
+		mm.instance_count = spots.size()
+		for i in spots.size():
+			mm.set_instance_transform(i, Transform3D(Basis(), spots[i] + Vector3.UP * pair[1]))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+	for p in spots:
+		var light := OmniLight3D.new()
+		light.position = p + Vector3.UP * 4.3
+		light.light_color = Color(1.0, 0.72, 0.42)
+		light.light_energy = 4.0
+		light.omni_range = 16.0
+		light.omni_attenuation = 1.4
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 70.0
+		light.distance_fade_length = 20.0
+		add_child(light)
+	lamp_count = spots.size()
+
+
+## Each venue's sign goes on the closest façade, facing the street, with a
+## coloured light spilling onto it.
+func _place_venues() -> void:
+	for v: Array in _venue_points:
+		var p: Vector2 = v[2]
+		var best := p
+		var best_n := Vector2.ZERO
+		var best_d := INF
+		for seg: Array in _wall_segments:
+			var q := Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])
+			var d := q.distance_squared_to(p)
+			if d < best_d:
+				best_d = d
+				best = q
+				best_n = seg[2]
+		var n := Vector3(best_n.x, 0.0, best_n.y)
+		var pos := Vector3(best.x, 3.4, best.y) + n * 0.15
+		var colour: Color = VENUE_COLOURS.get(v[1], Color.WHITE)
+		var title: String = v[0] if v[0] != "" else String(v[1]).to_upper().replace("_", " ")
+		venues.append({"name": title, "kind": v[1], "pos": pos, "normal": n})
+
+		var sign := Label3D.new()
+		sign.text = title
+		sign.font_size = 64
+		sign.pixel_size = 0.014
+		sign.outline_size = 0
+		sign.modulate = Color(colour.r * 4.0, colour.g * 4.0, colour.b * 4.0)
+		sign.shaded = false
+		sign.double_sided = false
+		add_child(sign)
+		sign.position = pos
+		if n != Vector3.ZERO:
+			sign.look_at(pos - n, Vector3.UP)
+		# A lit shop window under the sign: what says "open" from down the street.
+		var glass := QuadMesh.new()
+		glass.size = Vector2(3.0, 2.3)
+		var glass_mat := StandardMaterial3D.new()
+		glass_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glass_mat.albedo_color = colour.lerp(Color(1.0, 0.8, 0.55), 0.6) * 1.8
+		glass.material = glass_mat
+		var window := MeshInstance3D.new()
+		window.mesh = glass
+		window.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(window)
+		window.position = Vector3(pos.x, 1.3, pos.z) - n * 0.1
+		if n != Vector3.ZERO:
+			window.look_at(window.position - n, Vector3.UP)
+		var light := OmniLight3D.new()
+		light.position = pos + n * 1.2 - Vector3.UP * 0.8
+		light.light_color = colour
+		light.light_energy = 3.0
+		light.omni_range = 9.0
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 120.0
+		light.distance_fade_length = 30.0
+		add_child(light)

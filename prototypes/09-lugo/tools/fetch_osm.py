@@ -23,6 +23,7 @@ QUERY = f"""
   way["natural"="water"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
   way["leisure"~"park|garden|pitch"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
   way["landuse"~"grass|meadow|farmland|recreation_ground"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
+  nwr["amenity"~"^(bar|pub|cafe|nightclub|restaurant|fast_food|ice_cream)$"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
   way["man_made"="bridge"]({BBOX[0]},{BBOX[1]},{BBOX[2]},{BBOX[3]});
 );
 out body geom;

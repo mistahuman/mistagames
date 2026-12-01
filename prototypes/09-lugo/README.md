@@ -2,11 +2,13 @@
 
 **Question:** walking the real centre of Lugo, rebuilt from map data — do you recognise it, and do you want to turn the corner?
 
-First step towards an exploration game driven by curiosity, set in a real town.
-No mystery yet, no goal, no loop: just the centre of Lugo di Romagna in grey
-boxes, walkable in first person. The buildings are extruded from their
-OpenStreetMap footprints, the streets are flat ribbons, the Canale dei Mulini is
-a blue strip.
+The centre of Lugo di Romagna **at night**, walkable in first person. The
+buildings are extruded from their OpenStreetMap footprints, with windows drawn
+on the façades and some of them lit; street lamps line every street; the bars,
+pubs and cafés mapped in OSM have a neon sign and a lit shop window.
+
+Where it is heading: a night out in Lugo, going from one place to the next. No
+goal yet — this is the town that night would happen in.
 
 ## Playing it
 
@@ -26,10 +28,10 @@ You start in the street next to the Rocca, facing it.
 
 ## What to watch
 
-- **Do you know where you are** without the names? Turn `L` on only to check.
-- Is there a moment where you want to see what is round the corner, or behind a wall?
-- What is missing that would make it *Lugo* and not a generic grid: porticoes,
-  the Pavaglione's arcade, the height of a specific building, a sound?
+- Does the town at night feel like somewhere you could spend an evening?
+- Can you find your way to a sign you spot down the street?
+- Are the venues the right ones? OSM has about twenty; the list is printed by
+  `godot --path . -- --shot=/tmp/x.png`.
 
 ## Data
 

@@ -1125,3 +1125,31 @@ Reading: a data-driven blockout gives the plan of the town, not its feel.
 What makes Lugo recognisable (porticoes, façades, the canal, the light) is
 exactly what OSM does not hold. And 09 by design had no hook at all, so
 there was nothing to judge but the geometry.
+
+### Night, 2026-12-01
+
+The blockout lacked everything, but the town itself was not bad. Marco's
+direction: **a night out in Lugo**, an ordinary guy going from bar to bar.
+The mystery stays parked. Night also helps with what was missing: darkness
+hides the boxes, and what matters becomes light, which is cheap.
+
+- **Windows are a shader, not geometry** (`facade.gdshader`). Walls carry
+  UV = (metres along the wall, metres up) and UV2 = (building seed, roof
+  flag); a window per 3.4 m bay per 3.2 m floor, 30% lit, each a different
+  warmth.
+- **Street lamps are generated**: OSM has none here. One every 28 m on one
+  side of each street, sides alternating street by street, deduplicated on a
+  14 m grid: 1,674 lamps, each an `OmniLight3D` that fades out past 70 m.
+  `max_clustered_elements` raised to 4096. ~40 fps on the 780M.
+- **Venues come from OSM**: `amenity` bar / pub / cafe / nightclub /
+  restaurant / fast_food / ice_cream, 21 in the bbox. Each sign goes on the
+  closest façade segment, facing outward, with a lit shop window under it and
+  a coloured light. Churches and the police carry an `amenity` too and are
+  filtered out.
+- `-- --venue=<name>` puts the screenshot camera in front of a venue.
+
+### Open
+
+- Unwalked at the time of writing.
+- A venue on a corner can get its sign on the side street.
+- Still no porticoes, still invented heights.
