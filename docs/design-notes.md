@@ -1227,3 +1227,7 @@ house and the monument are where they are in the photo and read as
 themselves; the portico has depth you can stand in. Missing in the same view:
 the brick Mediolanum palazzo on the left (a procedural block stands there).
 A venue sign placed on a skipped wall floats in front of the portico.
+
+Marco on option B, same day: "too little detail". Next: narrow to one square
+(Rocca, monument, Pavaglione) and test photogrammetry on a single façade
+before anything else.
