@@ -1,0 +1,4 @@
+# Photo façades: sourced pictures (Wikimedia Commons, Marco's own). Kept local,
+# the repo holds no sourced assets. The game falls back to the shader without them.
+photos/*
+!photos/README.md

@@ -11,7 +11,38 @@ var hud := Label.new()
 var debug := true
 
 
+var day := "--day" in OS.get_cmdline_user_args()
+
+
 func _ready() -> void:
+	if day:
+		_daylight()
+	else:
+		_night()
+	_world()
+
+
+## Daylight, for comparing photo façades with the procedural ones (`-- --day`).
+func _daylight() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ssao_enabled = true
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
+	sun.shadow_enabled = true
+	add_child(sun)
+
+
+func _night() -> void:
 	# Night: almost all the light comes from the town itself.
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.01, 0.015, 0.04)
@@ -50,6 +81,8 @@ func _ready() -> void:
 	moon.directional_shadow_max_distance = 120.0
 	add_child(moon)
 
+
+func _world() -> void:
 	var ground_mesh := PlaneMesh.new()
 	ground_mesh.size = Vector2(4000.0, 4000.0)
 	var ground_mat := StandardMaterial3D.new()
@@ -107,6 +140,11 @@ func _maybe_screenshot() -> void:
 					player.global_position = v["pos"] + v["normal"] * 14.0 - Vector3.UP * 3.4
 					player.look_at(Vector3(v["pos"].x, player.global_position.y, v["pos"].z), Vector3.UP)
 					player.camera.rotation_degrees.x = 8.0
+		elif arg.begins_with("--in="):
+			# Stand at a landmark's centroid: the middle of a courtyard.
+			var t: Vector3 = town.landmarks.get(arg.trim_prefix("--in="), Vector3.ZERO)
+			player.flying = true
+			player.global_position = Vector3(t.x, 0.0, t.z)
 		elif arg == "--labels":
 			town.labels.visible = true
 	if shot.is_empty():

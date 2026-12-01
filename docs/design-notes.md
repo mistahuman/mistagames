@@ -1176,3 +1176,18 @@ around Piacenza; buildings from licensed 3D models plus hand modelling) and a
 wave of browser city games on OSM (Naon City in Pordenone, Ciapa la 6 in
 Trieste, Palermo, Casteddu in Cagliari — the last rebuilds real bars from
 owners' photos and videos).
+
+### Photo façade test, 2026-12-01
+
+To see what photos would give before Marco takes any: two arches of the
+Pavaglione courtyard from a Wikimedia Commons picture (CC BY-SA 4.0),
+rectified with a 4-point perspective transform (stdlib solve + PIL), tiled
+every 9 m along the courtyard walls, building set to the photo's 7.5 m.
+`PHOTOS` in `town.gd` maps a building name to a file; a missing file falls back
+to the shader. **Photos stay out of git** (`photos/` ignored): the repo holds
+no sourced assets.
+
+By day the courtyard reads as the Pavaglione at once — the strongest
+recognition in 09 so far, from one picture. By night it is dark: lamps follow
+streets, and the piazza has none. `-- --day` and `-- --in=<landmark>` were
+added for these shots.

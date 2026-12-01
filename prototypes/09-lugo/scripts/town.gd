@@ -50,6 +50,13 @@ var _venue_points: Array = []
 var _streets: Array = []              # [line, width] for the lamps         # [name, kind, Vector2]
 
 const FACADE := preload("res://scripts/facade.gdshader")
+
+## Photo façades, by OSM building name. `courtyard` puts the photo on the inner
+## walls only; `tile` is the real size in metres the picture covers, repeated
+## along the wall; the building is raised or lowered to the picture's height.
+const PHOTOS := {
+	"Pavaglione": {"file": "res://photos/pavaglione_arcade.jpg", "tile": Vector2(9.0, 7.5), "courtyard": true},
+}
 const VENUE_COLOURS := {
 	"bar": Color(1.0, 0.25, 0.45), "pub": Color(1.0, 0.55, 0.15),
 	"nightclub": Color(0.65, 0.3, 1.0), "cafe": Color(0.3, 0.85, 1.0),
@@ -82,8 +89,11 @@ func _ready() -> void:
 				continue
 			var h := _height(e, tags)
 			var colour: Color = WALLS[int(e["id"]) % WALLS.size()]
+			var photo := _photo(tags.get("name", ""))
+			if photo:
+				h = photo["tile"].y
 			for outer: PackedVector2Array in rings[0]:
-				_building(walls, faces, outer, rings[1], h, colour, float(int(e["id"]) % 9973))
+				_building(walls, faces, outer, rings[1], h, colour, float(int(e["id"]) % 9973), photo)
 			if tags.has("name"):
 				landmarks[tags["name"]] = _centroid(rings[0][0], h)
 		elif tags.has("highway"):
@@ -100,6 +110,7 @@ func _ready() -> void:
 			_flat(ground, _project(e["geometry"]), 0.01, GRASS)
 
 	_add_mesh(walls, true, true)
+	_add_photo_meshes()
 	_add_mesh(ground, false, false)
 
 	var shape := ConcavePolygonShape3D.new()
@@ -200,7 +211,8 @@ func _height(e: Dictionary, tags: Dictionary) -> float:
 
 
 func _building(st: SurfaceTool, faces: PackedVector3Array, outer: PackedVector2Array,
-		holes: Array[PackedVector2Array], h: float, colour: Color, seed: float) -> void:
+		holes: Array[PackedVector2Array], h: float, colour: Color, seed: float,
+		photo: Dictionary = {}) -> void:
 	if outer.size() < 3:
 		return
 	st.set_uv2(Vector2(seed, 0.0))
@@ -208,9 +220,16 @@ func _building(st: SurfaceTool, faces: PackedVector3Array, outer: PackedVector2A
 	for hole in holes:
 		if Geometry2D.is_point_in_polygon(hole[0], outer):
 			inside.append(hole)
-	_walls(st, faces, outer, h, colour, false)
+	if photo and not photo["courtyard"]:
+		_photo_walls(photo, faces, outer, h, false)
+	else:
+		_walls(st, faces, outer, h, colour, false)
 	for hole in inside:
-		_walls(st, faces, hole, h, colour, true)
+		if photo:
+			_photo_walls(photo, faces, hole, h, true)
+		else:
+			_walls(st, faces, hole, h, colour, true)
+	st.set_uv2(Vector2(seed, 0.0))
 	var roof := _with_holes(outer, inside)
 	var idx := Geometry2D.triangulate_polygon(roof)
 	if idx.is_empty():
@@ -252,6 +271,67 @@ func _walls(st: SurfaceTool, faces: PackedVector3Array, ring: PackedVector2Array
 			st.set_uv(Vector2(q[2], q[1]))
 			st.add_vertex(v)
 			faces.append(v)
+
+
+## The photo for a building, with its own SurfaceTool, or {} if there is none
+## or its file is missing (photos are not committed).
+var _photo_meshes := {}
+
+func _photo(name: String) -> Dictionary:
+	if not PHOTOS.has(name) or not ResourceLoader.exists(PHOTOS[name]["file"]):
+		return {}
+	if not _photo_meshes.has(name):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var info: Dictionary = PHOTOS[name].duplicate()
+		info["st"] = st
+		_photo_meshes[name] = info
+	return _photo_meshes[name]
+
+
+## Walls textured with a photo, tiled along the ring and always read
+## left-to-right from the side the wall faces.
+func _photo_walls(photo: Dictionary, faces: PackedVector3Array, ring: PackedVector2Array,
+		h: float, courtyard: bool) -> void:
+	var st: SurfaceTool = photo["st"]
+	var tile: Vector2 = photo["tile"]
+	var ccw := _area(ring) > 0.0
+	if courtyard:
+		ccw = not ccw
+	var along := 0.0
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		var d := b - a
+		var n := (Vector2(d.y, -d.x) if ccw else Vector2(-d.y, d.x)).normalized()
+		_wall_segments.append([a, b, n])
+		var flip := -1.0 if d.dot(Vector2(n.y, -n.x)) < 0.0 else 1.0
+		var u0 := flip * along / tile.x
+		along += d.length()
+		var u1 := flip * along / tile.x
+		st.set_normal(Vector3(n.x, 0.0, n.y))
+		var quad := [[a, 0.0, u0], [b, 0.0, u1], [b, h, u1], [a, 0.0, u0], [b, h, u1], [a, h, u0]]
+		for q: Array in quad:
+			var p: Vector2 = q[0]
+			var v := Vector3(p.x, q[1], p.y)
+			st.set_uv(Vector2(q[2], 1.0 - q[1] / tile.y))
+			st.add_vertex(v)
+			faces.append(v)
+
+
+func _add_photo_meshes() -> void:
+	for name: String in _photo_meshes:
+		var info: Dictionary = _photo_meshes[name]
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load(info["file"])
+		mat.texture_repeat = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.roughness = 0.9
+		var st: SurfaceTool = info["st"]
+		st.set_material(mat)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		add_child(mi)
 
 
 ## Cuts each hole into the outline through a zero-width slit, so plain ear
