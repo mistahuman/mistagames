@@ -1195,3 +1195,35 @@ added for these shots.
 Marco's verdict on the photo test, same day: "not much". Third "not much" of
 the day (blockout, then photo façade). The open question is no longer
 technical but what look he has in mind — no reference image chosen yet.
+
+### Option B: façades described from photos, 2026-12-01
+
+Marco's requirement after the photo test: **fidelity is the point** — every
+building its own façade, style allowed, invention not. Chosen approach (B):
+photos → a hand-read description per façade → real geometry with relief.
+
+Test on Piazza Baracca from Wikimedia Commons photos: the Chiesa del
+Suffragio, the pink porticoed house next to it, the long white portico
+opposite, and the Baracca monument (position from OSM, shape from photos).
+
+- `data/facades.json` holds the descriptions, in metres along the wall
+  (`from`/`to` are OSM vertices, `facing` picks the outward side): wall
+  rectangles, outlines (volutes, gable), bands (cornices, string courses),
+  pilasters, rows of openings (window / door / shop / niche / panel / oculus /
+  arched window, with shutters open / closed / mixed), porticoes, eaves.
+  **No photo pixels are stored**, only the description.
+- `scripts/facades.gd` builds it: boxes and quads with real depth — recessed
+  windows with reveals, sills, frames, slatted shutters; porticoes with piers,
+  arches, soffits, ceiling, back wall with shops, walkable with collisions.
+- `town.gd` skips the OSM walls a façade covers (`covers()`) and takes the
+  building heights from the description.
+- **Culling bit twice**: a default material culled half the faces (floating
+  arches); then, with culling off, faces wound against their normal went
+  dark, because double-sided lighting flips the normal. `_tri3` now orders
+  every triangle to agree with its normal.
+
+Read from screenshots next to the photo, same viewpoint: the church, the pink
+house and the monument are where they are in the photo and read as
+themselves; the portico has depth you can stand in. Missing in the same view:
+the brick Mediolanum palazzo on the left (a procedural block stands there).
+A venue sign placed on a skipped wall floats in front of the portico.

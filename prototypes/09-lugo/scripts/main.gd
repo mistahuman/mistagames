@@ -99,6 +99,7 @@ func _world() -> void:
 	add_child(floor_body)
 
 	town = Town.new()
+	town.night = not day
 	add_child(town)
 
 	player = Player.new()
@@ -145,6 +146,15 @@ func _maybe_screenshot() -> void:
 			var t: Vector3 = town.landmarks.get(arg.trim_prefix("--in="), Vector3.ZERO)
 			player.flying = true
 			player.global_position = Vector3(t.x, 0.0, t.z)
+		elif arg.begins_with("--pos="):
+			var v := arg.trim_prefix("--pos=").split_floats(",")
+			player.flying = true
+			player.global_position = Vector3(v[0], v[1], v[2])
+		elif arg.begins_with("--lookat="):
+			var v := arg.trim_prefix("--lookat=").split_floats(",")
+			player.look_at(Vector3(v[0], player.global_position.y, v[1]), Vector3.UP)
+			if v.size() > 2:
+				player.camera.rotation_degrees.x = v[2]
 		elif arg == "--labels":
 			town.labels.visible = true
 	if shot.is_empty():

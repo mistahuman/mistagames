@@ -50,6 +50,11 @@ var _venue_points: Array = []
 var _streets: Array = []              # [line, width] for the lamps         # [name, kind, Vector2]
 
 const FACADE := preload("res://scripts/facade.gdshader")
+const Facades := preload("res://scripts/facades.gd")
+const FACADES_DATA := "res://data/facades.json"
+
+var night := true                     # set by main before the town is added
+var _fac := Facades.new()
 
 ## Photo façades, by OSM building name. `courtyard` puts the photo on the inner
 ## walls only; `tile` is the real size in metres the picture covers, repeated
@@ -72,6 +77,9 @@ func _ready() -> void:
 	var bbox: Array = data["bbox"]
 	origin = Vector2((bbox[1] + bbox[3]) / 2.0, (bbox[0] + bbox[2]) / 2.0)
 	lon_scale = cos(deg_to_rad(origin.y))
+
+	_fac.night = night
+	var specs := _fac.load_specs(FACADES_DATA)
 
 	var walls := SurfaceTool.new()
 	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -109,6 +117,7 @@ func _ready() -> void:
 		elif tags.has("leisure") or tags.has("landuse"):
 			_flat(ground, _project(e["geometry"]), 0.01, GRASS)
 
+	_fac.build(specs, self, faces)
 	_add_mesh(walls, true, true)
 	_add_photo_meshes()
 	_add_mesh(ground, false, false)
@@ -197,6 +206,8 @@ func _open(ring: PackedVector2Array) -> PackedVector2Array:
 # --- buildings --------------------------------------------------------------
 
 func _height(e: Dictionary, tags: Dictionary) -> float:
+	if _fac.heights.has(str(int(e["id"]))):
+		return _fac.heights[str(int(e["id"]))]
 	if tags.has("height"):
 		return float(tags["height"])
 	if tags.has("building:levels"):
@@ -258,6 +269,8 @@ func _walls(st: SurfaceTool, faces: PackedVector3Array, ring: PackedVector2Array
 		var d := b - a
 		var n := Vector2(d.y, -d.x) if ccw else Vector2(-d.y, d.x)
 		_wall_segments.append([a, b, n.normalized()])
+		if _fac.covers(a, b):
+			continue   # a described façade stands here
 		st.set_normal(Vector3(n.x, 0.0, n.y).normalized())
 		# U counts window bays, rounded so every wall holds whole bays and no
 		# window is cut by a corner. Walls too short for one stay blank.
