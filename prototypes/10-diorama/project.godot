@@ -1,0 +1,27 @@
+; Engine configuration file.
+; Prototype 10 — diorama.
+; Open THIS folder as the Godot project.
+
+config_version=5
+
+[application]
+
+config/name="10 - Diorama"
+config/description="The centre of Lugo as a miniature on a table: turn it, zoom in, look."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+Controls="*res://scripts/controls.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2

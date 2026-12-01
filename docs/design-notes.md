@@ -1231,3 +1231,54 @@ A venue sign placed on a skipped wall floats in front of the portico.
 Marco on option B, same day: "too little detail". Next: narrow to one square
 (Rocca, monument, Pavaglione) and test photogrammetry on a single façade
 before anything else.
+
+## 10 — Diorama, 2026-12-01
+
+**Question:** the centre of Lugo as a miniature you turn in your hands — do you
+recognise it, and do you want to look closer?
+
+Where it came from: after 09, "faithful" was pinned down as **recognisable,
+not photoreal**. Photogrammetry was dropped for now ("not convinced"). A
+brainstorm of twelve seeds; Marco liked Lugo through the eras (4), keeping a
+group of friends together on a night out (5), and Lugo as a miniature (10).
+The miniature is a format, the other two are content, so: direction A,
+diorama + eras, starting from the diorama alone. B (the night out on the
+miniature) stays interesting.
+
+Why a diorama solves 09's problem: seen from above and a little away, a town
+is recognised by its plan, its heights and its roofs, not by its façades. The
+tilt-shift blur makes the distance a style instead of a limit.
+
+**The data problem found on the way.** In OSM, Lugo's centre is mapped as
+whole blocks: 39 buildings within 220 m of the square, the largest
+10–14,000 m², and not one with a height. That is the real reason 09 looked
+like "nothing is there", and invented heights cannot fix it. The Regione
+Emilia-Romagna topographic database (DBTR) has the layer UVL_GPG, *Unità
+volumetrica*: each building split into its parts of different eave height,
+with a height value (qualitative, small ones rounded to 3, 6, 9 m),
+CC BY 4.0. It is not a static download: extractions are booked per comune
+on the Geoportale. Marco booked Lugo the same day (UVL, EDI and the
+monument/furniture/wall layers). The regional WMS and the CKAN API did not
+work from here (blank map, 503).
+
+Technical choices:
+
+- **The source is a list of volumes** (footprint, holes, height, kind, name),
+  so swapping OSM for DBTR touches only the loader.
+- **Hip roofs without a straight skeleton:** every wall line moved inwards
+  by a band width, corners where the moved lines meet, a sloped band from
+  the eave to that outline, a flat top inside. Widths from 7 m down to
+  1.5 m are tried until the outline does not fold over itself; otherwise
+  the roof stays flat. Narrow houses close almost to a ridge; big blocks
+  get a terrace, which will mostly disappear with DBTR's smaller volumes.
+- Windows, shutters and shop fronts are flat colour in a shader, in whole
+  bays per wall. Up close they are a pattern, from the usual distance they
+  are texture.
+- Cut to a circle around (170, 40), radius 230 m, in 09's coordinates; the
+  cut faces are walls like any other, which reads as a section of the model.
+- Camera: orbit rig, 35° lens, depth of field set from the focus distance
+  every frame.
+
+First renders: the square reads at once, with the Rocca (battlements, brick,
+no windows), the Pavaglione's courtyard and the monument's wing as the
+anchors. The blocks are still blocks.

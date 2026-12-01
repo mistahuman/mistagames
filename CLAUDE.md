@@ -5,7 +5,8 @@ Godot 4 / GDScript. Right now this is **a prototype repo**:
 - **`prototypes/`** — closed attempts kept as a record, and the latest ones:
   **07 song surf** (your own songs turned into terrain) and **08 rolla** (two clumsy
   physical hands at a table, 3D), both played and far from playable; **09 lugo**
-  (the real centre of Lugo, walkable, from OpenStreetMap) is the one under test. 05 Wick was built as "the game" in `game/`, played, not liked,
+  (the real centre of Lugo, walkable, from OpenStreetMap) and **10 diorama** (the same
+  square as a miniature) are the ones under test. 05 Wick was built as "the game" in `game/`, played, not liked,
   and demoted on 2026-09-25.
 - **`game/`** — does not exist at the moment. It comes back when an idea earns it.
 
@@ -194,5 +195,13 @@ screen — there the lantern, not the camera, is what bounds sight.
   set in Marco's real town. The centre of Lugo di Romagna built at runtime from
   a committed OpenStreetMap snapshot (`data/lugo.osm.json`, ODbL), walkable in
   first person. No goal yet. `-- --shot=` renders a screenshot and quits.
+  Then façades from photo descriptions: "too little detail". "Faithful" was
+  pinned down as recognisable, not photoreal.
 
-Next: walk 09 and answer its question.
+- 10 diorama — built 2026-12-01, **unplayed.** The square between the Rocca,
+  the Pavaglione and the Baracca monument as a round miniature you orbit, with
+  tilt-shift blur. Heading towards a knob that turns the model through the
+  town's eras. OSM maps Lugo's centre as whole blocks with no heights; the
+  regional DBTR (volumes with heights, CC BY 4.0) is booked and replaces it.
+
+Next: play 10; load the DBTR volumes when the extraction arrives.
