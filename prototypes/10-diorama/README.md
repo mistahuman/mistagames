@@ -32,14 +32,22 @@ repo root.
   which one looks wrong?
 - Does the miniature look make you want to zoom in, or is it a map?
 
-**Known and expected:** the buildings are whole blocks with made-up heights,
-because that is how OpenStreetMap draws Lugo. The regional topographic
-database (one volume per height step, real heights) replaces them once the
-download arrives.
+Buildings are the regional topographic database's volumes: one per height
+step, with their real eave height. Colours, windows and roof shapes are
+generated, not surveyed.
 
 ## Data
 
-`data/lugo.osm.json` is the same OpenStreetMap snapshot as prototype 09.
+`data/dbtr_centre.json` holds the buildings, trees, flower beds and the
+monument around the square, cut from a DBTR extraction for the comune of Lugo
+(booked on the regional Geoportale, not committed) with
+`python3 tools/convert_dbtr.py path/to/estraz_procons.json`. Without it the
+diorama falls back to OSM blocks.
+Building data: Regione Emilia-Romagna, Database Topografico Regionale,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+`data/lugo.osm.json` is the same OpenStreetMap snapshot as prototype 09, used
+for streets, squares, parks and names.
 Map data © OpenStreetMap contributors, available under the
 [Open Database License](https://www.openstreetmap.org/copyright).
 

@@ -1,12 +1,14 @@
 extends Node3D
 
 ## The centre of Lugo cut out as a round miniature on a wooden base. Built at
-## runtime from a list of volumes (footprint + height); the source today is the
-## OpenStreetMap snapshot, which in Lugo maps whole blocks as one building with
-## no height. The regional topographic database (DBTR, one volume per height
-## step) replaces it once it is downloaded: only `_load_osm` changes.
+## runtime from a list of volumes (footprint + height). Buildings come from the
+## regional topographic database (DBTR: one volume per height step, real
+## heights) when `data/dbtr_centre.json` is there, otherwise from OpenStreetMap,
+## which in Lugo maps whole blocks as one building with no height. Streets,
+## squares and names always come from OSM.
 
 const DATA := "res://data/lugo.osm.json"
+const DBTR := "res://data/dbtr_centre.json"
 const WALLS_SHADER := preload("res://scripts/walls.gdshader")
 const M_PER_DEG_LAT := 110_540.0
 const M_PER_DEG_LON := 111_320.0
@@ -57,6 +59,10 @@ var _circle := PackedVector2Array()
 var _walls := SurfaceTool.new()
 var _solid := SurfaceTool.new()     # roofs, monument, merlons: vertex colour only
 var _ground := SurfaceTool.new()
+var _named: Array = []              # [footprint, name, kind] of OSM buildings with a name
+var _trees: Array[Vector3] = []
+var _monument := Vector2(211.2, 81.4)
+var source := "OSM"
 
 
 func _ready() -> void:
@@ -66,11 +72,16 @@ func _ready() -> void:
 	for st in [_walls, _solid, _ground]:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	for v: Dictionary in _load_osm():
+	var vols := _load_osm()
+	if FileAccess.file_exists(DBTR):
+		vols = _load_dbtr()
+		source = "DBTR"
+	for v: Dictionary in vols:
 		_volume(v)
 		volume_count += 1
-	_baracca(Vector2(211.2, 81.4), Vector2(236.0, 60.0))
+	_baracca(_monument, Vector2(236.0, 60.0))
 	_base()
+	_plant_trees()
 
 	var wm := ShaderMaterial.new()
 	wm.shader = WALLS_SHADER
@@ -95,6 +106,8 @@ func _load_osm() -> Array:
 		var tags: Dictionary = e.get("tags", {})
 		if tags.has("building"):
 			var rings := _rings(e)
+			if tags.has("name") and not rings[0].is_empty():
+				_named.append([rings[0][0], tags["name"], tags["building"]])
 			for outer: PackedVector2Array in rings[0]:
 				for v in _clip_volume(outer, rings[1]):
 					v["height"] = _osm_height(tags)
@@ -121,6 +134,62 @@ func _load_osm() -> Array:
 		elif tags.has("leisure") or tags.get("landuse", "") in ["grass", "park", "village_green"]:
 			_flat_clipped(_project(e["geometry"]), 0.05, GRASS)
 	return out
+
+
+# --- source: regional topographic database -----------------------------------
+
+## Volumes from the DBTR cut-out (see tools/convert_dbtr.py). A volume takes the
+## name of the named OSM building its centre falls in, so the Rocca still gets
+## its battlements and the labels still work.
+func _load_dbtr() -> Array:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DBTR))
+	var out := []
+	for v: Dictionary in data["volumes"]:
+		var outer := _lonlat(v["outer"])
+		var holes: Array[PackedVector2Array] = []
+		for h: Array in v["holes"]:
+			holes.append(_lonlat(h))
+		var name := ""
+		var kind := "church" if v["church"] else "yes"
+		var c := _mean(outer)
+		for n: Array in _named:
+			if Geometry2D.is_point_in_polygon(c, n[0]):
+				name = n[1]
+				break
+		var party: Array = v["party"]
+		for part: Dictionary in _clip_volume(outer, holes):
+			part["height"] = float(v["h"])
+			part["kind"] = kind
+			part["name"] = name
+			# A cut volume has new edges: its shared-wall flags no longer line up.
+			part["party"] = party if part["outer"] == outer else []
+			out.append(part)
+	for g: Dictionary in data["green"]:
+		var ring := _lonlat(g["ring"])
+		if g["kind"] == "alberi":
+			_scatter_trees(ring)
+		else:
+			_flat_clipped(ring, 0.06, GRASS)
+	for m: Dictionary in data["monuments"]:
+		if m["kind"] == "monumento":
+			var ring := _lonlat(m["ring"])
+			if _mean(ring).distance_to(_monument) < 15.0:
+				_monument = _mean(ring)
+	return out
+
+
+func _lonlat(pts: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Array in pts:
+		out.append(to_xz(p[0], p[1]))
+	return out
+
+
+func _mean(ring: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for p in ring:
+		c += p
+	return c / maxf(1.0, ring.size())
 
 
 func _osm_height(tags: Dictionary) -> float:
@@ -251,19 +320,33 @@ func _volume(v: Dictionary) -> void:
 
 	# Orient every ring so the building is on its left: outer anticlockwise,
 	# courtyards clockwise. Walls then face right, roof bands slope left.
-	outer = _oriented(outer, true)
+	# Party flags follow the outer ring's edges; flip them with it.
+	var party: Array = v.get("party", [])
+	if party.size() != outer.size():
+		party = []
+		party.resize(outer.size())
+		party.fill(false)
+	if _area(outer) < 0.0:
+		outer = outer.duplicate()
+		outer.reverse()
+		var p2 := []
+		for i in party.size():
+			p2.append(party[(party.size() - 2 - i + party.size()) % party.size()])
+		party = p2
 	var hs: Array[PackedVector2Array] = []
 	for hole: PackedVector2Array in holes:
 		hs.append(_oriented(hole, false))
-	for ring in [outer] + hs:
+	_wall_ring(outer, h, plaster, seed, not rocca, party)
+	for ring in hs:
 		_wall_ring(ring, h, plaster, seed, not rocca)
-		if rocca:
+	if rocca:
+		for ring in [outer] + hs:
 			_merlons(ring, h)
 
-	if rocca or kind in ["roof", "kiosk"]:
+	if rocca or kind in ["roof", "kiosk"] or not party.has(false):
 		_roof_flat(outer, hs, h, roof.darkened(0.1) if not rocca else BRICK.darkened(0.15))
 	else:
-		_roof_hip(outer, hs, h, roof)
+		_roof_hip(outer, hs, h, roof, party)
 	if name != "":
 		var c := Vector2.ZERO
 		for p in outer:
@@ -278,7 +361,7 @@ func _oriented(ring: PackedVector2Array, anticlockwise: bool) -> PackedVector2Ar
 	return ring
 
 
-func _wall_ring(ring: PackedVector2Array, h: float, plaster: Color, seed: int, windows := true) -> void:
+func _wall_ring(ring: PackedVector2Array, h: float, plaster: Color, seed: int, windows := true, party: Array = []) -> void:
 	_walls.set_color(plaster.srgb_to_linear())
 	_walls.set_uv2(Vector2(seed, h))
 	for i in ring.size():
@@ -288,7 +371,8 @@ func _wall_ring(ring: PackedVector2Array, h: float, plaster: Color, seed: int, w
 		if d.length() < 0.05:
 			continue
 		var n := Vector3(d.y, 0.0, -d.x).normalized()
-		var bays := roundf(d.length() / bay_width) if windows else 0.0
+		var blank: bool = not windows or (i < party.size() and party[i])
+		var bays := 0.0 if blank else roundf(d.length() / bay_width)
 		var u1 := bays if bays >= 1.0 else -1.0
 		var u0 := 0.0 if bays >= 1.0 else -1.0
 		var A := Vector3(a.x, 0.0, a.y)
@@ -321,15 +405,15 @@ func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: 
 ## A band of tiles sloping up from every eave, closing on a flat top. The
 ## inner outline is each wall line moved inwards by the band width; a width
 ## that makes it fold over itself is too wide, so narrower ones are tried.
-func _roof_hip(outer: PackedVector2Array, holes: Array[PackedVector2Array], h: float, col: Color) -> void:
+func _roof_hip(outer: PackedVector2Array, holes: Array[PackedVector2Array], h: float, col: Color, party: Array) -> void:
 	for w in roof_bands:
-		var inner_outer := _inset(outer, w)
+		var inner_outer := _inset(outer, w, party)
 		if inner_outer.is_empty() or not _contained(inner_outer, outer):
 			continue
 		var inner_holes: Array[PackedVector2Array] = []
 		var ok := true
 		for hole in holes:
-			var ih := _inset(hole, w)
+			var ih := _inset(hole, w, [])
 			if ih.is_empty() or not _contained(ih, outer):
 				ok = false
 				break
@@ -369,9 +453,10 @@ func _roof_flat(outer: PackedVector2Array, holes: Array[PackedVector2Array], y: 
 	_flat(_solid, poly, y, col, Vector3.UP)
 
 
-## Each edge pushed `w` to its left, corners at the meeting of the moved lines.
-## Empty if the result folds over itself.
-func _inset(ring: PackedVector2Array, w: float) -> PackedVector2Array:
+## Each edge pushed to its left — by `w`, or not at all on a shared wall, so
+## the roof rises straight from it like a gable — with corners where the moved
+## lines meet. Empty if the result folds over itself.
+func _inset(ring: PackedVector2Array, w: float, party: Array) -> PackedVector2Array:
 	var n := ring.size()
 	var out := PackedVector2Array()
 	for i in n:
@@ -382,10 +467,20 @@ func _inset(ring: PackedVector2Array, w: float) -> PackedVector2Array:
 		var d2 := (q - a).normalized()
 		var n1 := Vector2(-d1.y, d1.x)
 		var n2 := Vector2(-d2.y, d2.x)
-		var k := 1.0 + n1.dot(n2)
-		if k < 0.3:
+		var w1 := 0.0 if party.size() == n and party[(i - 1 + n) % n] else w
+		var w2 := 0.0 if party.size() == n and party[i] else w
+		# x . n1 = w1 and x . n2 = w2
+		var det := n1.x * n2.y - n1.y * n2.x
+		var x: Vector2
+		if absf(det) < 0.05:
+			if absf(w1 - w2) > 0.01 or n1.dot(n2) < 0.0:
+				return PackedVector2Array()   # straight on, but one side moves and one not
+			x = n1 * w1
+		else:
+			x = Vector2((w1 * n2.y - w2 * n1.y) / det, (n1.x * w2 - n2.x * w1) / det)
+		if x.length() > w * 3.0:
 			return PackedVector2Array()   # a sharp spike: the miter would run away
-		out.append(a + (n1 + n2) * w / k)
+		out.append(a + x)
 	if (_area(out) > 0.0) != (_area(ring) > 0.0) or absf(_area(out)) < 1.0:
 		return PackedVector2Array()
 	for i in n:
@@ -420,6 +515,62 @@ func _merlons(ring: PackedVector2Array, h: float) -> void:
 			var c := a + d * t - n * 0.3
 			_box2(c, d, 0.5, 0.3, h, h + 1.1, BRICK.darkened(0.05))
 			t += 1.8
+
+
+# --- trees -------------------------------------------------------------------
+
+## DBTR marks where trees stand as areas, not single trees: fill each with
+## trees about every 6 m, nudged so they do not line up like a grid.
+func _scatter_trees(ring: PackedVector2Array) -> void:
+	var lo := ring[0]
+	var hi := ring[0]
+	for p in ring:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var step := 6.0
+	var x := lo.x + step / 2.0
+	while x < hi.x:
+		var y := lo.y + step / 2.0
+		while y < hi.y:
+			var j := Vector2(fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5, 1.0), fposmod(sin(x * 39.34 + y * 11.13) * 23421.6, 1.0))
+			var p := Vector2(x, y) + (j - Vector2(0.5, 0.5)) * step * 0.6
+			if Geometry2D.is_point_in_polygon(p, ring) and p.distance_to(centre) < radius - 2.0:
+				_trees.append(Vector3(p.x, 0.75 + j.x * 0.5, p.y))   # y holds a size factor
+			y += step
+		x += step
+
+
+func _plant_trees() -> void:
+	if _trees.is_empty():
+		return
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.2
+	trunk.bottom_radius = 0.28
+	trunk.height = 3.0
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color("#5a4130")
+	trunk.material = tm
+	var crown := SphereMesh.new()
+	crown.radius = 2.8
+	crown.height = 5.2
+	crown.radial_segments = 12
+	crown.rings = 6
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color("#6f9147")
+	cm.roughness = 1.0
+	crown.material = cm
+	for pair in [[trunk, 1.5], [crown, 5.2]]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = pair[0]
+		mm.instance_count = _trees.size()
+		for i in _trees.size():
+			var t := _trees[i]
+			var s := t.y
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(t.x, pair[1] * s, t.z)))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		add_child(mmi)
 
 
 # --- ground and base ---------------------------------------------------------

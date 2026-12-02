@@ -1285,3 +1285,23 @@ anchors. The blocks are still blocks.
 
 Played 2026-12-02. Marco: "not bad at all, you know" — the first Lugo
 prototype that did not get a "not much". Waiting on the DBTR data.
+
+**DBTR loaded, 2026-12-02.** The extraction is one GeoJSON with a
+FeatureCollection per layer, already in WGS84. Around the square: 444
+volumes (UVL_GPG) against OSM's 39 blocks, heights `H_UVL` from 3 to 27 m,
+mostly 7–12; churches flagged in EDI_GPG; tree areas, flower beds and the
+monument's base in PSR/MED. No names, so each volume takes the name of the
+OSM building its centre falls in (the Rocca keeps its battlements).
+`tools/convert_dbtr.py` cuts it to `data/dbtr_centre.json` (167 KB,
+committed with the CC BY attribution; the raw extraction is not).
+
+Shared walls: the converter marks each outer edge that lies on a wall of a
+neighbour at least as tall (1,115 of 4,106). Those walls get no windows, and
+the roof inset solves each corner for two different offsets (0 on a shared
+wall), so a row of houses gets gables against each other instead of a row
+of pyramids. Trees: DBTR gives tree areas, not trees, so they are filled
+every ~6 m with jitter.
+
+Result in the same views: it now reads as Lugo, not as a diagram of it —
+the small-house fabric south and east of the square, the Pavaglione's long
+wings, the Rocca's towers at their own heights.
