@@ -1305,3 +1305,6 @@ every ~6 m with jitter.
 Result in the same views: it now reads as Lugo, not as a diagram of it —
 the small-house fabric south and east of the square, the Pavaglione's long
 wings, the Rocca's towers at their own heights.
+
+Marco, same day: "nice, and yes, recognisable now. Still to improve,
+clearly." Stopped there for the day.

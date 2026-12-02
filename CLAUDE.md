@@ -198,10 +198,10 @@ screen — there the lantern, not the camera, is what bounds sight.
   Then façades from photo descriptions: "too little detail". "Faithful" was
   pinned down as recognisable, not photoreal.
 
-- 10 diorama — built 2026-12-01, **played 2026-12-02: "not bad at all".** The square between the Rocca,
+- 10 diorama — built 2026-12-01, **played 2026-12-02: "not bad at all"; with the DBTR buildings "recognisable now", still to improve.** The square between the Rocca,
   the Pavaglione and the Baracca monument as a round miniature you orbit, with
   tilt-shift blur. Heading towards a knob that turns the model through the
   town's eras. OSM maps Lugo's centre as whole blocks with no heights; the
   regional DBTR (volumes with heights, CC BY 4.0) is booked and replaces it.
 
-Next: play 10; load the DBTR volumes when the extraction arrives.
+Next: improve 10 (what Marco finds wrong on the next play), then the eras knob.
